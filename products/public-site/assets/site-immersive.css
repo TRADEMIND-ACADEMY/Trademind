@@ -29,7 +29,7 @@ html body .site-brand b{color:var(--tm-cyan);font-weight:400}
   html body .site-header .site-nav a{position:relative;z-index:1;padding:10px 16px!important;border-radius:var(--tm-r);font:500 11px var(--tm-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tm-silver);transition:color var(--tm-t-fast) var(--tm-ease)}
   html body .site-header .site-nav a:hover,html body .site-header .site-nav a.on{color:var(--tm-text);background:none}
   html body .site-header .site-nav a::after{display:none}
-  html body .site-header .site-nav .nav-get-started{margin-left:10px;background:var(--tm-cyan);color:#06181C!important;font-weight:600;border-radius:var(--tm-r);transition:transform var(--tm-t-fast) var(--tm-ease),box-shadow var(--tm-t) var(--tm-ease)}
+  html body .site-header .site-nav .nav-get-started{margin-left:10px;background:var(--tm-cyan);color:var(--on-accent)!important;font-weight:600;border-radius:var(--tm-r);transition:transform var(--tm-t-fast) var(--tm-ease),box-shadow var(--tm-t) var(--tm-ease)}
   html body .site-header .site-nav .nav-get-started:hover{transform:translateY(-1px);box-shadow:0 0 0 1px var(--tm-cyan),0 10px 26px -10px rgba(92,200,215,.55)}
   html body .site-header .site-nav .nav-pill{position:absolute;top:4px;bottom:4px;left:var(--l,0);right:var(--r,100%);z-index:0;background:rgba(92,200,215,.10);border-bottom:1px solid var(--tm-cyan);opacity:0;pointer-events:none}
   html body .site-header .site-nav .nav-pill.show{opacity:1}
@@ -50,7 +50,7 @@ html body .site-actions .lang:hover,html body .site-actions .theme:hover{border-
     opacity:0;transform:translateX(-18px);transition:opacity .5s var(--tm-ease),transform .5s var(--tm-ease)}
   html body .site-header .site-nav.open a{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 70ms + 140ms)}
   html body .site-header .site-nav a:hover{background:none;color:var(--tm-cyan)}
-  html body .site-header .site-nav .nav-get-started{margin-top:26px;border:0;background:var(--tm-cyan);color:#06181C!important;font:600 13px var(--tm-mono);letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:18px 0!important;min-height:56px}
+  html body .site-header .site-nav .nav-get-started{margin-top:26px;border:0;background:var(--tm-cyan);color:var(--on-accent)!important;font:600 13px var(--tm-mono);letter-spacing:.14em;text-transform:uppercase;text-align:center;padding:18px 0!important;min-height:56px}
   html body .site-header .site-nav .nav-pill{display:none}
   html body .mobile-menu{display:inline-flex!important;min-width:44px;min-height:44px;border-radius:var(--tm-r);border-color:var(--tm-line-strong);background:transparent;color:var(--tm-text)}
   html body .site-header.is-scrolled{background:rgba(10,12,15,.96)}

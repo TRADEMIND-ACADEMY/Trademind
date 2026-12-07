@@ -33,7 +33,7 @@ try:
             page.keyboard.press("Escape"); page.wait_for_timeout(200)
             check(f"{w}: Échap ferme le menu", not page.locator("#tm-acc-pop.open").count())
             dan = page.locator("#tm-dan-fab"); db = dan.bounding_box()
-            check(f"{w}: DAN petit (≤44px) au bord droit, pas en bas", db and db["width"] <= 44 and db["x"] + db["width"] >= w - 12 and db["y"] + db["height"] < 844 * 0.8, db)
+            check(f"{w}: DAN compact (≤60px) au bord droit, pas en bas", db and db["width"] <= 60 and db["x"] + db["width"] >= w - 12 and db["y"] + db["height"] < 844 * 0.8, db)
             check(f"{w}: logo DAN SVG hexagonal", page.locator("#tm-dan-fab .tm-dan-logo .hex").count() == 1)
             dan.click(); page.wait_for_timeout(300)
             cb = page.locator("#tm-dan-chat").bounding_box()

@@ -28,7 +28,7 @@ export function createAccounts(h) {
     // ---------------- Inscription ----------------
     if (route === "/api/auth/register" && req.method === "POST") {
       const gate = limitHit("register:ip", clientIp(req), 20, 3600000); if (!gate.ok) return tooMany(res, gate, req, "register"), true;
-      const input = await body(req); const fr = wantsFrench(input, req);
+      const input = await body(req); const fr = wantsFrench(input, req); if (typeof input.website === "string" && input.website.trim()) { recordAudit({ req, event: "signup_honeypot", result: "DENIED", context: "bot" }); return send(res, 200, { ok: true }), true; }
       const email = normalizeEmail(input.email); const password = typeof input.password === "string" ? input.password : ""; const confirmPassword = typeof input.confirmPassword === "string" ? input.confirmPassword : "";
       if (!validEmail(email)) return send(res, 400, { error: fr ? "Saisissez une adresse email valide." : "Enter a valid email address.", code: "INVALID_EMAIL" }), true;
       const problem = passwordProblem(password, { min: 8, email }); if (problem) return send(res, 400, { error: pwMessage(problem, fr), code: problem.code }), true;
@@ -75,7 +75,7 @@ export function createAccounts(h) {
     // ---------------- Mot de passe oublié ----------------
     if (route === "/api/auth/forgot" && req.method === "POST") {
       const ip = clientIp(req); const gate = limitHit("forgot:ip", ip, 10, 3600000); if (!gate.ok) return tooMany(res, gate, req, "forgot"), true;
-      const input = await body(req); const fr = wantsFrench(input, req); const email = normalizeEmail(input.email);
+      const input = await body(req); const fr = wantsFrench(input, req); if (typeof input.website === "string" && input.website.trim()) return send(res, 200, { ok: true, message: fr ? "Si ce compte existe, les instructions ont été envoyées." : "If this account exists, instructions have been sent." }), true; const email = normalizeEmail(input.email);
       const emailMode = billing.emailConfigured() && Boolean(baseUrl());
       // Réponse strictement identique que le compte existe ou non (pas d'énumération). Elle ne prétend jamais qu'un e-mail est parti.
       const reply = () => send(res, 200, { ok: true, delivery: emailMode ? "EMAIL" : "ADMIN_ASSISTED", message: emailMode

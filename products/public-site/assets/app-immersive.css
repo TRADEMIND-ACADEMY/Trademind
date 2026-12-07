@@ -3,17 +3,12 @@
 
 /* ---------- Ordre : le Command Deck passe avant les cartes de compte ---------- */
 #view-dashboard.active{display:flex;flex-direction:column}
-#view-dashboard #tm-command-surfaces{order:5;margin-top:44px;padding-top:28px;border-top:1px solid var(--tm-line,rgba(167,178,190,.16))}
+#view-dashboard #tm-command-surfaces{order:0;margin:0 0 36px;padding:0 0 28px;border-bottom:1px solid var(--tm-line,rgba(167,178,190,.16))}
 #view-dashboard #dashBody,#view-dashboard #dashEmpty{order:1}
 
 /* ---------- Menu latéral (bureau) ---------- */
-#tm-rail{display:none}
+#tm-rail{display:none!important}
 @media(min-width:1100px){
-  #tm-rail{display:flex;flex-direction:column;position:fixed;z-index:70;left:0;top:0;bottom:0;width:248px;padding:22px 14px 16px;
-    background:var(--tm-bg,#0A0C0F);border-right:1px solid var(--tm-line,rgba(167,178,190,.16));overflow-y:auto;scrollbar-width:thin}
-  html body .shell{margin-left:248px}
-  html body .topbar .brand{display:none}
-  html body .topbar{margin-left:18px;margin-right:18px}
   #tm-rail .rail-brand{display:flex;align-items:center;gap:10px;padding:2px 6px 20px;border-bottom:1px solid var(--tm-line,rgba(167,178,190,.16));margin-bottom:6px}
   #tm-rail .rail-brand img{width:34px;height:34px;border-radius:2px;object-fit:cover}
   #tm-rail .rail-brand b{display:block;font:500 13px/1.1 var(--tm-serif,'Instrument Serif',serif);letter-spacing:.04em;color:var(--tx,#E8ECF0)}
@@ -54,10 +49,10 @@ html:not(.tm-reduced) .view.tm-enter .bar,html:not(.tm-reduced) .view.tm-enter [
 .btn:active{transform:translateY(1px)}
 
 /* ---------- Couleur d'accent selon le plan (FREE = Foundation, PRO = Ascend, ELITE = Sovereign) ---------- */
-html[data-plan="FREE"]{--tm-plan:#8FA3B8;--tm-plan-d:#52677C}
-html[data-plan="PRO"]{--tm-plan:#5CC8D7;--tm-plan-d:#1E7C8A}
-html[data-plan="PROMAX"]{--tm-plan:#B3BDC8;--tm-plan-d:#5B6773}
-html[data-plan="ELITE"]{--tm-plan:#C6A477;--tm-plan-d:#8E6F43}
+html[data-plan="FREE"]{--tm-plan:#A4ACB9;--tm-plan-d:#525866}
+html[data-plan="PRO"]{--tm-plan:#B47748;--tm-plan-d:#9E6032}
+html[data-plan="PROMAX"]{--tm-plan:#C68A5B;--tm-plan-d:#874F26}
+html[data-plan="ELITE"]{--tm-plan:#D4A348;--tm-plan-d:#785012}
 html[data-plan][data-theme="night"]{--tm-cyan:var(--tm-plan);--acc:var(--tm-plan);--accent:var(--tm-plan);--glow:color-mix(in srgb,var(--tm-plan) 30%,transparent)}
 html[data-plan][data-theme="day"]{--tm-cyan:var(--tm-plan-d);--acc:var(--tm-plan-d);--accent:var(--tm-plan-d);--glow:color-mix(in srgb,var(--tm-plan-d) 24%,transparent)}
 html[data-plan] .btn.primary{color:#0A0C0F}

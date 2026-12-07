@@ -1,10 +1,10 @@
 (() => {
   "use strict";
   const PLANS = {
-    FREE: { code: "FREE", identity: "FOUNDATION", price: "$0 / month", cap: 10, dan: "locked", accent: "#9a9290", permissions: { analytics: true, matrix: false, reports: false, dan: false, reviews: false } },
-    PRO: { code: "PRO", identity: "ASCEND", price: "$2.50 / month", cap: 30, dan: "locked", accent: "#7357a8", permissions: { analytics: true, matrix: true, reports: true, dan: false, reviews: false } },
-    PRO_MAX: { code: "PRO MAX", identity: "APEX", price: "$5 / month", cap: 50, dan: "coach", accent: "#876bb3", permissions: { analytics: true, matrix: true, reports: true, dan: true, reviews: true } },
-    ELITE: { code: "ELITE", identity: "SOVEREIGN", price: "$10 / month", cap: Infinity, dan: "sovereign", accent: "#c8a96b", permissions: { analytics: true, matrix: true, reports: true, dan: true, reviews: true } }
+    FREE: { code: "FREE", identity: "FOUNDATION", price: "$0 / month", cap: 10, dan: "locked", accent: "#A4ACB9", permissions: { analytics: true, matrix: false, reports: false, dan: false, reviews: false } },
+    PRO: { code: "PRO", identity: "ASCEND", price: "$2.50 / month", cap: 30, dan: "locked", accent: "#B47748", permissions: { analytics: true, matrix: true, reports: true, dan: false, reviews: false } },
+    PRO_MAX: { code: "PRO MAX", identity: "APEX", price: "$5 / month", cap: 50, dan: "coach", accent: "#C68A5B", permissions: { analytics: true, matrix: true, reports: true, dan: true, reviews: true } },
+    ELITE: { code: "ELITE", identity: "SOVEREIGN", price: "$10 / month", cap: Infinity, dan: "sovereign", accent: "#D4A348", permissions: { analytics: true, matrix: true, reports: true, dan: true, reviews: true } }
   };
   const COPY = {
     en: {
@@ -35,17 +35,316 @@
   function injectCss() {
     if (document.getElementById("tm-refactor-css")) return;
     const style = document.createElement("style"); style.id = "tm-refactor-css"; style.textContent = `
-      :root{--plan-accent:#9a9290;--plan-glow:rgba(154,146,144,.14);--plan-border:rgba(154,146,144,.35);--plan-surface:rgba(31,27,35,.84);--plan-text:#f4efe6}
-      [data-plan="PRO"]{--plan-accent:#7357a8;--plan-glow:rgba(115,87,168,.18);--plan-border:rgba(115,87,168,.42)} [data-plan="PRO_MAX"]{--plan-accent:#876bb3;--plan-glow:rgba(135,107,179,.18);--plan-border:rgba(135,107,179,.42)} [data-plan="ELITE"]{--plan-accent:#c8a96b;--plan-glow:rgba(200,169,107,.2);--plan-border:rgba(200,169,107,.46)}
-      .sidebar{display:none!important}.topbar{display:flex!important;position:fixed;top:12px;left:14px;right:14px;margin:0!important;border-color:var(--plan-border);box-shadow:0 22px 65px var(--plan-glow)} .content{padding-top:128px!important}.bottomnav{display:flex!important;position:fixed;top:76px;bottom:auto;left:50%;width:min(900px,calc(100% - 28px));transform:translateX(-50%);z-index:75;border-color:var(--plan-border);background:color-mix(in srgb,var(--plan-surface) 92%,transparent);box-shadow:0 18px 55px var(--plan-glow);border-radius:16px}.bottomnav button{min-height:40px;padding:7px 8px;flex-direction:row;gap:7px;font-size:8px}.bottomnav button.active{color:var(--plan-accent);background:color-mix(in srgb,var(--plan-accent) 15%,transparent);box-shadow:inset 0 0 0 1px var(--plan-border),0 6px 18px var(--plan-glow)}
-      .brand-logo,.splash-logo{content:url('/assets/trademind-official-logo.jpg');object-fit:cover}.brand-logo{width:42px;height:42px;border-radius:12px}.splash-logo{width:150px;height:150px;border-radius:26px}.tm-card{background:linear-gradient(145deg,color-mix(in srgb,var(--plan-surface) 94%,transparent),rgba(20,18,24,.82));border:1px solid var(--plan-border);border-radius:16px;padding:18px;box-shadow:0 18px 52px var(--plan-glow)}[data-theme="day"] .tm-card{background:linear-gradient(145deg,rgba(255,253,252,.96),rgba(243,229,234,.58));color:var(--tx);box-shadow:0 18px 52px rgba(72,54,64,.1)}[data-theme="day"] .tm-card .tm-name,[data-theme="day"] .tm-card h3{color:var(--tx)}
-      .tm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tm-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tm-plan-head,.tm-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.tm-kicker,.tm-mini{font:700 9px/1.3 var(--fm);letter-spacing:1.8px;color:var(--plan-accent);text-transform:uppercase}.tm-card,.tm-plan-head>div{min-width:0}.tm-name{font:600 24px/1.1 'Cormorant Garamond',serif;color:var(--plan-text);margin:8px 0 4px}.tm-meta,.tm-muted{color:var(--txm);font-size:11px;line-height:1.5}.tm-rank{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;padding:9px 8px;border:1px solid var(--plan-border);border-radius:12px;color:var(--plan-accent);font:700 9px/1 var(--fm);letter-spacing:1px;text-transform:uppercase}.tm-rank strong{font:600 17px 'Cormorant Garamond',serif}.tm-feature-list{list-style:none;margin:14px 0;display:grid;gap:8px;min-height:88px}.tm-feature-list li{font-size:11px;color:var(--txm);border-bottom:1px solid var(--line);padding-bottom:7px}.tm-feature-list li.ok{color:var(--tx)}.tm-feature-list li.ok::before{content:'+';color:var(--plan-accent);margin-right:7px}.tm-feature-list li.locked{opacity:.6}.tm-feature-list li.locked::before{content:'—';color:var(--bad);margin-right:7px}.tm-current{box-shadow:0 0 0 1px var(--plan-accent),0 18px 52px var(--plan-glow)}.tm-membership-note{margin:12px 0;padding:12px 14px;border:1px solid var(--plan-border);border-radius:12px;color:var(--txm);font-size:11px}.tm-capacity-bar{height:7px;border-radius:99px;background:color-mix(in srgb,var(--txm) 18%,transparent);overflow:hidden;margin:8px 0}.tm-capacity-bar i{display:block;height:100%;background:var(--plan-accent);border-radius:inherit}.tm-command-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;margin:0 0 18px}.tm-review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.tm-console{display:grid;grid-template-columns:1.2fr repeat(4,1fr);gap:8px;margin-top:10px}.tm-console-stat{padding:10px;border-left:1px solid var(--plan-border);background:color-mix(in srgb,var(--plan-accent) 5%,transparent)}.tm-console-stat small{display:block;color:var(--txm);font:700 8px var(--fm);letter-spacing:1px}.tm-console-stat strong{display:block;color:var(--plan-accent);font-size:21px;margin-top:5px}.tm-review-stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}.tm-review-stat b{color:var(--plan-accent)}.tm-merit-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tm-merit{padding:9px 10px;border:1px solid var(--plan-border);border-radius:10px;color:var(--plan-accent);font:700 9px var(--fm);letter-spacing:.7px}.tm-confirmations{margin:14px 0;padding:14px;border:1px solid var(--plan-border);border-radius:14px;background:color-mix(in srgb,var(--plan-surface) 88%,transparent)}.tm-confirm-row{display:grid;grid-template-columns:24px 1fr 90px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}.tm-confirm-row small{color:var(--plan-accent);text-align:right;font:700 10px var(--fm)}.tm-builder-row{display:grid;grid-template-columns:1fr 100px 34px;gap:8px;align-items:center;margin-top:8px}.tm-builder-total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--plan-border);font:700 11px var(--fm);letter-spacing:1px}.tm-builder-total strong{font-size:20px;color:var(--plan-accent)}
-      #tm-command-menu{display:none;position:fixed;top:124px;left:50%;transform:translateX(-50%);z-index:80;width:min(900px,calc(100% - 28px));padding:12px;grid-template-columns:repeat(4,1fr);gap:10px;background:color-mix(in srgb,var(--plan-surface) 96%,transparent);border:1px solid var(--plan-border);border-radius:16px;box-shadow:0 24px 70px var(--plan-glow);backdrop-filter:blur(18px)}#tm-command-menu.open{display:grid}#tm-command-menu div{display:grid;gap:4px;align-content:start}#tm-command-menu small{color:var(--plan-accent);font:700 8px var(--fm);letter-spacing:1px;padding:4px 6px}#tm-command-menu button{border:0;background:transparent;color:var(--txm);text-align:left;padding:8px 6px;border-radius:8px;font:600 11px var(--fb);cursor:pointer}#tm-command-menu button:hover{color:var(--tx);background:color-mix(in srgb,var(--plan-accent) 12%,transparent)}[data-theme="day"] #tm-command-menu{background:rgba(255,253,252,.96);box-shadow:0 24px 70px rgba(72,54,64,.16)}[data-theme="day"] .tm-confirmations{background:linear-gradient(145deg,rgba(255,253,252,.96),rgba(243,229,234,.58));color:var(--tx)}
-      @media(max-width:700px){.topbar{top:8px;left:8px;right:8px}.bottomnav{top:70px;width:calc(100% - 16px);overflow-x:auto;justify-content:flex-start}.bottomnav button{flex:0 0 76px;min-width:76px;font-size:7px}.content{padding-top:128px!important}.tm-grid,.tm-grid-3,.tm-command-grid,.tm-review-grid{grid-template-columns:1fr}.tm-console{grid-template-columns:1fr 1fr}.tm-console-stat:first-child{grid-column:1/-1}.tm-builder-row{grid-template-columns:1fr 78px 34px}.tm-name{font-size:22px}#tm-command-menu{top:118px;width:calc(100% - 16px);grid-template-columns:1fr 1fr;max-height:calc(100vh - 136px);overflow:auto}}
+      :root{--plan-accent:#B47748;--plan-glow:rgba(180,119,72,.14);--plan-border:rgba(180,119,72,.35);--plan-surface:var(--tm-graphite,#161922);--plan-text:var(--tm-text,#F5F2EB)}
+      [data-plan="FREE"]{--plan-accent:#A4ACB9;--plan-glow:rgba(164,172,185,.14);--plan-border:rgba(164,172,185,.35)}
+      [data-plan="PRO"]{--plan-accent:#B47748;--plan-glow:rgba(180,119,72,.18);--plan-border:rgba(180,119,72,.42)}
+      [data-plan="PRO_MAX"]{--plan-accent:#C68A5B;--plan-glow:rgba(198,138,91,.18);--plan-border:rgba(198,138,91,.42)}
+      [data-plan="ELITE"]{--plan-accent:#D4A348;--plan-glow:rgba(212,163,72,.2);--plan-border:rgba(212,163,72,.46)}
+
+      /* Navigation Desktop (>= 900px) */
+      @media(min-width: 900px) {
+        .sidebar {
+          display: flex !important;
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          bottom: 0 !important;
+          width: 250px !important;
+          z-index: 70 !important;
+          background: var(--tm-black-2, #12151B) !important;
+          border-right: 1px solid var(--tm-line, rgba(255,255,255,0.08)) !important;
+          flex-direction: column !important;
+          padding: 18px 12px !important;
+          box-sizing: border-box !important;
+        }
+        .sidebar .brand {
+          display: flex !important;
+          align-items: center !important;
+          gap: 12px !important;
+          padding: 6px 10px 18px !important;
+          border-bottom: 1px solid var(--tm-line) !important;
+        }
+        .sidebar .brand-logo {
+          width: 32px !important;
+          height: 32px !important;
+          border-radius: 6px !important;
+        }
+        .sidebar .brandtxt {
+          font-family: var(--tm-serif) !important;
+          font-size: 14px !important;
+          letter-spacing: 0.04em !important;
+          color: var(--tm-text) !important;
+          line-height: 1.15 !important;
+        }
+        .sidebar .brandtxt small {
+          display: block !important;
+          font-family: var(--tm-mono) !important;
+          font-size: 9.5px !important;
+          letter-spacing: 0.14em !important;
+          color: var(--tm-silver) !important;
+          margin-top: 2px !important;
+        }
+        .sidebar nav {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 4px !important;
+          margin-top: 18px !important;
+          flex: 1 !important;
+        }
+        .sidebar .navlink {
+          display: flex !important;
+          align-items: center !important;
+          gap: 12px !important;
+          padding: 10px 14px !important;
+          border-radius: 6px !important;
+          color: var(--tm-silver, #A4ACB9) !important;
+          text-decoration: none !important;
+          font: 500 13px var(--tm-sans, sans-serif) !important;
+          transition: background 0.2s, color 0.2s !important;
+          cursor: pointer !important;
+          border-left: 2px solid transparent !important;
+        }
+        .sidebar .navlink:hover {
+          background: rgba(180, 119, 72, 0.08) !important;
+          color: var(--tm-text, #F5F2EB) !important;
+        }
+        .sidebar .navlink.active {
+          background: rgba(180, 119, 72, 0.14) !important;
+          color: var(--tm-copper-bright, #C68A5B) !important;
+          border-left-color: var(--tm-copper, #B47748) !important;
+          font-weight: 600 !important;
+        }
+        .sidebar .navlink svg {
+          width: 17px !important;
+          height: 17px !important;
+          flex: none !important;
+        }
+        .sidebar .foot {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          padding: 12px 10px 0 !important;
+          border-top: 1px solid var(--tm-line) !important;
+        }
+        .shell {
+          margin-left: 250px !important;
+          min-height: 100vh !important;
+          box-sizing: border-box !important;
+        }
+        .topbar {
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 60 !important;
+          background: rgba(12, 13, 17, 0.88) !important;
+          backdrop-filter: blur(16px) !important;
+          border-bottom: 1px solid var(--tm-line) !important;
+          padding: 12px 28px !important;
+          display: flex !important;
+          justify-content: flex-end !important;
+          align-items: center !important;
+          box-sizing: border-box !important;
+        }
+        .topbar .brand { display: none !important; }
+        .content {
+          padding: 28px 36px 60px !important;
+          max-width: 1400px !important;
+          margin: 0 auto !important;
+          box-sizing: border-box !important;
+        }
+        #orbitalDock, .bottomnav {
+          display: none !important;
+        }
+      }
+
+      /* Navigation Mobile (< 900px) */
+      @media(max-width: 899px) {
+        .sidebar {
+          display: none !important;
+        }
+        .shell {
+          margin-left: 0 !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
+        .topbar {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          z-index: 65 !important;
+          background: rgba(12, 13, 17, 0.94) !important;
+          backdrop-filter: blur(16px) !important;
+          border-bottom: 1px solid var(--tm-line) !important;
+          height: 56px !important;
+          padding: 0 16px !important;
+          display: flex !important;
+          justify-content: space-between !important;
+          align-items: center !important;
+          box-sizing: border-box !important;
+        }
+        .topbar .brand {
+          display: flex !important;
+          align-items: center !important;
+          gap: 10px !important;
+        }
+        .topbar .brand-logo {
+          width: 28px !important;
+          height: 28px !important;
+          border-radius: 5px !important;
+        }
+        .topbar .brandtxt {
+          font-family: var(--tm-serif) !important;
+          font-size: 13px !important;
+          letter-spacing: 0.04em !important;
+        }
+        .topbar .brandtxt small { display: none !important; }
+        .content {
+          padding-top: 68px !important;
+          padding-bottom: 96px !important;
+          padding-left: 14px !important;
+          padding-right: 14px !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
+        #orbitalDock, .bottomnav {
+          display: flex !important;
+          position: fixed !important;
+          bottom: 14px !important;
+          top: auto !important;
+          left: 50% !important;
+          transform: translateX(-50%) !important;
+          width: min(440px, calc(100% - 24px)) !important;
+          height: 60px !important;
+          z-index: 80 !important;
+          background: rgba(18, 21, 27, 0.96) !important;
+          backdrop-filter: blur(20px) !important;
+          border: 1px solid var(--tm-copper-border, rgba(180, 119, 72, 0.35)) !important;
+          border-radius: 20px !important;
+          box-shadow: 0 16px 45px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06) !important;
+          align-items: center !important;
+          justify-content: space-around !important;
+          padding: 0 6px !important;
+          box-sizing: border-box !important;
+        }
+        .bottomnav button {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          background: transparent !important;
+          border: 0 !important;
+          color: var(--tm-silver, #A4ACB9) !important;
+          padding: 6px 2px !important;
+          min-height: 48px !important;
+          font-size: 10px !important;
+          font-family: var(--tm-sans, sans-serif) !important;
+          gap: 3px !important;
+          flex: 1 !important;
+          cursor: pointer !important;
+        }
+        .bottomnav button.active {
+          color: var(--tm-copper-bright, #C68A5B) !important;
+        }
+        .bottomnav button svg {
+          width: 20px !important;
+          height: 20px !important;
+        }
+        .bottomnav button[data-v="newtrade"], .bottomnav .btn-newtrade-center {
+          position: relative !important;
+          top: -10px !important;
+          width: 50px !important;
+          height: 50px !important;
+          max-width: 50px !important;
+          border-radius: 50% !important;
+          background: var(--tm-copper, #B47748) !important;
+          color: #0C0D11 !important;
+          box-shadow: 0 8px 24px rgba(180, 119, 72, 0.5) !important;
+          flex: 0 0 50px !important;
+          font-size: 0 !important;
+        }
+        .bottomnav button[data-v="newtrade"] svg, .bottomnav .btn-newtrade-center svg {
+          width: 24px !important;
+          height: 24px !important;
+          stroke: #0C0D11 !important;
+          stroke-width: 2.2 !important;
+        }
+      }
+
+      /* Composants Graphite + Copper */
+      .brand-logo,.splash-logo{content:url('/assets/trademind-official-logo.jpg');object-fit:cover}.brand-logo{width:36px;height:36px;border-radius:8px}.splash-logo{width:140px;height:140px;border-radius:20px}
+      .tm-card{background:var(--surface, #161922);border:1px solid var(--border, rgba(255,255,255,0.08));border-radius:8px;padding:20px;box-shadow:0 12px 36px rgba(0,0,0,0.3)}
+      [data-theme="day"] .tm-card{background:#FFFFFF;border-color:rgba(20,24,30,0.1);box-shadow:0 12px 36px rgba(20,24,30,0.08)}
+      .tm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.tm-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+      .tm-plan-head,.tm-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+      .tm-kicker,.tm-mini{font:700 9.5px/1.3 var(--fm);letter-spacing:1.6px;color:var(--plan-accent);text-transform:uppercase}
+      .tm-card,.tm-plan-head>div{min-width:0}
+      .tm-name{font:600 24px/1.1 'Cormorant Garamond',serif;color:var(--plan-text);margin:8px 0 4px}
+      .tm-meta,.tm-muted{color:var(--txm);font-size:12px;line-height:1.5}
+      .tm-rank{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;padding:8px;border:1px solid var(--plan-border);border-radius:8px;color:var(--plan-accent);font:700 9px/1 var(--fm);letter-spacing:1px;text-transform:uppercase}
+      .tm-rank strong{font:600 17px 'Cormorant Garamond',serif}
+      .tm-feature-list{list-style:none;margin:14px 0;display:grid;gap:8px;min-height:88px}
+      .tm-feature-list li{font-size:12px;color:var(--txm);border-bottom:1px solid var(--line);padding-bottom:7px}
+      .tm-feature-list li.ok{color:var(--tx)}
+      .tm-feature-list li.ok::before{content:'+';color:var(--plan-accent);margin-right:7px}
+      .tm-feature-list li.locked{opacity:.6}
+      .tm-feature-list li.locked::before{content:'—';color:var(--bad);margin-right:7px}
+      .tm-current{box-shadow:0 0 0 1px var(--plan-accent),0 16px 45px var(--plan-glow)}
+      .tm-membership-note{margin:12px 0;padding:12px 14px;border:1px solid var(--plan-border);border-radius:8px;color:var(--txm);font-size:12px}
+      .tm-capacity-bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--txm) 18%,transparent);overflow:hidden;margin:8px 0}
+      .tm-capacity-bar i{display:block;height:100%;background:var(--plan-accent);border-radius:inherit}
+      .tm-command-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;margin:0 0 18px}
+      .tm-review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+      .tm-console{display:grid;grid-template-columns:1.2fr repeat(4,1fr);gap:8px;margin-top:10px}
+      .tm-console-stat{padding:10px;border-left:1px solid var(--plan-border);background:color-mix(in srgb,var(--plan-accent) 5%,transparent)}
+      .tm-console-stat small{display:block;color:var(--txm);font:700 8.5px var(--fm);letter-spacing:1px}
+      .tm-console-stat strong{display:block;color:var(--plan-accent);font-size:21px;margin-top:5px}
+      .tm-review-stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+      .tm-review-stat b{color:var(--plan-accent)}
+      .tm-merit-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .tm-merit{padding:8px 10px;border:1px solid var(--plan-border);border-radius:6px;color:var(--plan-accent);font:700 9px var(--fm);letter-spacing:.7px}
+      .tm-confirmations{margin:14px 0;padding:14px;border:1px solid var(--plan-border);border-radius:8px;background:var(--surface)}
+      .tm-confirm-row{display:grid;grid-template-columns:24px 1fr 90px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+      .tm-confirm-row small{color:var(--plan-accent);text-align:right;font:700 10px var(--fm)}
+      .tm-builder-row{display:grid;grid-template-columns:1fr 100px 34px;gap:8px;align-items:center;margin-top:8px}
+      .tm-builder-total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--plan-border);font:700 11px var(--fm);letter-spacing:1px}
+      .tm-builder-total strong{font-size:20px;color:var(--plan-accent)}
+
+      /* Command Palette Drawer */
+      #tm-command-menu{display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:90;width:min(800px,calc(100% - 28px));padding:16px;grid-template-columns:repeat(3,1fr);gap:12px;background:rgba(18,21,27,0.96);border:1px solid var(--plan-border);border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,0.7);backdrop-filter:blur(20px)}
+      #tm-command-menu.open{display:grid}
+      #tm-command-menu div{display:grid;gap:6px;align-content:start}
+      #tm-command-menu small{color:var(--plan-accent);font:700 9px var(--fm);letter-spacing:1px;padding:4px 6px}
+      #tm-command-menu button{border:0;background:transparent;color:var(--txm);text-align:left;padding:8px 10px;border-radius:6px;font:500 12px var(--fb);cursor:pointer;transition:background 0.2s,color 0.2s}
+      #tm-command-menu button:hover{color:var(--tx);background:color-mix(in srgb,var(--plan-accent) 14%,transparent)}
+      [data-theme="day"] #tm-command-menu{background:rgba(255,255,255,0.96);box-shadow:0 24px 70px rgba(0,0,0,0.18)}
+
+      @media(max-width:700px){
+        .tm-grid,.tm-grid-3,.tm-command-grid,.tm-review-grid{grid-template-columns:1fr}
+        .tm-console{grid-template-columns:1fr 1fr}
+        .tm-console-stat:first-child{grid-column:1/-1}
+        .tm-builder-row{grid-template-columns:1fr 78px 34px}
+        .tm-name{font-size:22px}
+        #tm-command-menu{top:64px;width:calc(100% - 20px);grid-template-columns:1fr;max-height:calc(100vh - 84px);overflow:auto}
+      }
     `; document.head.appendChild(style);
   }
   function setIdentity() { const p = currentPlan(); document.documentElement.dataset.plan = p.code.replace(" ", "_"); document.documentElement.style.setProperty("--plan-accent", p.accent); document.title = `TRADEMIND ACADEMY : ${p.identity}`; document.querySelectorAll(".brand-logo,.splash-logo").forEach(img => img.src = "/assets/trademind-official-logo.jpg"); }
-  function addNav() { const nav = document.querySelector(".bottomnav"); if (!nav) return; if (!document.getElementById("tm-membership-nav")) { const b = document.createElement("button"); b.id="tm-membership-nav"; b.type="button"; b.innerHTML=`<span style="font-family:var(--fm);font-size:13px">◇</span><span>${tx("membership")}</span>`; b.onclick=()=>go("membership"); nav.appendChild(b); } if (document.getElementById("tm-command-launcher")) return; const b=document.createElement("button"); b.id="tm-command-launcher"; b.type="button"; b.innerHTML=`<span style="font-family:var(--fm);font-size:13px">⌘</span><span>${tx("command")}</span>`; const menu=document.createElement("div"); menu.id="tm-command-menu"; menu.innerHTML=`<div><small>COMMAND</small><button data-command-view="dashboard">${tx("dashboard")}</button></div><div><small>EXECUTION</small><button data-command-view="journal">${tx("journal")}</button><button data-command-view="newtrade">${tx("addTrade")}</button><button data-command-view="settings">${tx("builder")}</button><button data-command-view="settings">${tx("guardian")}</button></div><div><small>INTELLIGENCE</small><button data-command-view="dashboard">${tx("danNav")}</button><button data-command-view="evolution">${tx("evolution")}</button><button data-command-view="analytics">${tx("analytics")}</button><button data-command-view="analytics">${tx("matrix")}</button></div><div><small>MIND / REPORTING / SYSTEM</small><button data-command-view="newtrade">${tx("psychology")}</button><button data-command-view="dashboard">${tx("weekly")}</button><button data-command-view="dashboard">${tx("monthly")}</button><button data-command-view="membership">${tx("membership")}</button><button data-command-view="settings">${tx("account")}</button><button data-command-view="settings">${tx("settings")}</button></div>`; b.onclick=()=>menu.classList.toggle("open"); menu.querySelectorAll("[data-command-view]").forEach(x=>x.onclick=()=>{go(x.dataset.commandView);menu.classList.remove("open");}); nav.appendChild(b); document.body.appendChild(menu); }
+  function addNav() {
+    if (!document.getElementById("tm-command-launcher")) {
+      const b = document.createElement("button");
+      b.id = "tm-command-launcher";
+      b.type = "button";
+      b.style.display = "none";
+      document.body.appendChild(b);
+    }
+    if (!document.getElementById("tm-command-menu")) {
+      const menu = document.createElement("div");
+      menu.id = "tm-command-menu";
+      menu.innerHTML = `<div><small>COMMAND</small><button data-command-view="dashboard">${tx("dashboard")}</button></div><div><small>EXECUTION</small><button data-command-view="journal">${tx("journal")}</button><button data-command-view="newtrade">${tx("addTrade")}</button><button data-command-view="settings">${tx("builder")}</button><button data-command-view="settings">${tx("guardian")}</button></div><div><small>INTELLIGENCE</small><button data-command-view="dashboard">${tx("danNav")}</button><button data-command-view="evolution">${tx("evolution")}</button><button data-command-view="analytics">${tx("analytics")}</button><button data-command-view="analytics">${tx("matrix")}</button></div><div><small>MIND / REPORTING / SYSTEM</small><button data-command-view="newtrade">${tx("psychology")}</button><button data-command-view="dashboard">${tx("weekly")}</button><button data-command-view="dashboard">${tx("monthly")}</button><button data-command-view="membership">${tx("membership")}</button><button data-command-view="settings">${tx("account")}</button><button data-command-view="settings">${tx("settings")}</button></div>`;
+      menu.querySelectorAll("[data-command-view]").forEach(x => x.onclick = () => { go(x.dataset.commandView); menu.classList.remove("open"); });
+      document.body.appendChild(menu);
+    }
+  }
   function membershipView() { if (document.getElementById("view-membership")) return; const content=document.querySelector(".content"); if(!content)return; const section=document.createElement("section"); section.id="view-membership"; section.className="view"; content.appendChild(section); }
   function planCard(key) { const p=PLANS[key], cur=currentPlan().code===p.code, dan=p.dan==="coach"?tx("coach"):p.dan==="sovereign"?tx("sovereign"):p.dan==="locked"?tx("coachLocked"):tx("statsOnly"); const cap=Number.isFinite(p.cap)?`${p.cap} trades / month`:tx("unlimited"); const order=["FREE","PRO","PRO_MAX","ELITE"], prev=PLANS[order[order.indexOf(key)-1]], pp=prev?prev.permissions:{}; const features=[cap]; if(p.dan!=="locked"&&(!prev||p.dan!==prev.dan))features.push(dan); if(p.permissions.analytics&&!pp.analytics)features.push(tx("analyticsLabel")); if(p.permissions.matrix&&!pp.matrix)features.push(tx("matrixLabel")); if(p.permissions.reports&&!pp.reports)features.push(tx("reviewsLabel")); if(prev)features.unshift("@@"+tx("inherits").replace("%s",prev.identity)); return `<article class="tm-card ${cur?'tm-current':''}" data-plan-card="${key}"><div class="tm-plan-head"><div><div class="tm-kicker">TRADEMIND</div><div class="tm-name">${p.identity}</div><div class="tm-meta">${p.price}</div></div><span class="tm-rank"><strong>TM</strong>${p.identity}</span></div><ul class="tm-feature-list">${features.map((x,i)=>x.startsWith("@@")?`<li class="inherit">${esc(x.slice(2))}</li>`:`<li class="ok">${esc(x)}</li>`).join("")}</ul><button class="btn ${cur?'':'primary'} sm" data-select-plan="${key}" type="button">${cur?tx("selected"):tx("choose")}</button></article>`; }
   function renderMembership() { const section=document.getElementById("view-membership"); if(!section)return; const p=currentPlan(); section.innerHTML=`<div class="eyebrow">${tx("membership")}</div><h1>${tx("compare")}</h1><p class="sub">${tx("noPayment")}</p><div class="tm-card" style="margin-bottom:14px"><div class="tm-kicker">${tx("current")}</div><div class="tm-plan-head"><div><div class="tm-name">${p.identity}</div><div class="tm-meta">${p.price}</div></div><span class="tm-rank"><strong>TM</strong>${p.identity}</span></div><div class="tm-membership-note">${tx("later")}</div></div><div class="tm-grid">${Object.keys(PLANS).map(planCard).join("")}</div>`; section.querySelectorAll("[data-select-plan]").forEach(btn=>btn.onclick=()=>selectPlan(btn.dataset.selectPlan)); window.tmPayment?.mountOrders(section); }

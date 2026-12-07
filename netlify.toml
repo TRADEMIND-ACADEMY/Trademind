@@ -13,6 +13,12 @@
   force = true
 
 [[redirects]]
+  from = "/legal"
+  to = "/legal.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/app"
   to = "/app/index.html"
   status = 200

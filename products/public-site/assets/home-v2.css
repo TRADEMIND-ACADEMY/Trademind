@@ -1,15 +1,15 @@
 /* TRADEMIND — accueil v2 : accueil, menu, plans en carrousel. Présentation seulement. */
-:root{--tm-serif:'Chakra Petch','Hanken Grotesk',system-ui,sans-serif;--tm-brand:'Orbitron','Chakra Petch',sans-serif}
+:root{--tm-serif:'Cormorant Garamond','Instrument Serif',Georgia,serif;--tm-brand:'Space Grotesk','Hanken Grotesk',sans-serif}
 html body .site-brand>span{font-family:var(--tm-brand);font-size:12px;letter-spacing:.08em}
 html body h1,html body h2,html body h3{font-family:var(--tm-serif)}
 html body h2 em,html body h1 em{font-style:normal}
 html body .button{font-family:var(--tm-serif);font-weight:600;letter-spacing:.01em}
-html body .button.primary{background:var(--tm-cyan);color:#04140C;border-color:var(--tm-cyan)}
+html body .button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 /* menu : pilule pleine qui glisse */
 @media(min-width:1001px){
  html body .site-header .site-nav .nav-pill{top:3px;bottom:3px;border:0;border-radius:999px;background:var(--tm-text);box-shadow:none}
  html body .site-header .site-nav a:hover,html body .site-header .site-nav a.on{background:none;color:#07101F}
- html body .site-header .site-nav .nav-get-started:hover{color:#04140C}}
+ html body .site-header .site-nav .nav-get-started:hover{color:var(--on-accent)}}
 /* accueil */
 .hero3{position:relative;min-height:min(100svh,880px);display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,5vh,56px);padding:clamp(96px,15vh,150px) clamp(20px,5vw,72px) clamp(28px,5vh,48px);overflow:hidden;background:var(--tm-black)}
 .h3-logo{position:absolute;right:clamp(-160px,-6vw,-20px);top:50%;width:min(820px,64vw);aspect-ratio:1;transform:translateY(-50%);perspective:1200px;pointer-events:none;z-index:0}
@@ -43,13 +43,13 @@ html[data-theme=day] .hero3 h1{color:var(--text-primary)}
 #plans .plan-grid.cf-on .plan-card.cf-side a{pointer-events:none}
 .cf-nav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:14px}
 .cf-nav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--tm-line-strong);background:rgba(255,255,255,.04);color:var(--tm-text);font-size:20px;cursor:pointer}
-.cf-dot{display:inline-block;width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--tm-line-strong);transition:.3s}.cf-dot.on{width:22px;border-radius:4px;background:var(--tm-cyan)}
+.cf-dot{display:inline-block;width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--tm-line-strong);transition:.3s}.cf-dot.on{width:22px;border-radius:4px;background:var(--accent)}
 @media(prefers-reduced-motion:reduce){.h3-logo img,.h3-copy>*,.h3-facts{animation:none}#plans .plan-grid.cf-on .plan-card{transition:none}}
 /* en-tête lisible sur le nouvel accueil (remplace l'ancienne encre sombre du premier écran) */
 html body .site-header:not(.is-scrolled),html body .site-header:not(.is-scrolled) .site-brand,html body .site-header:not(.is-scrolled) .site-brand *{color:var(--text-primary)!important}
 html body .site-header:not(.is-scrolled) .site-brand small{color:var(--text-secondary)!important}
 html body .site-header .site-nav a{color:var(--text-secondary)}
-html body .site-header .site-nav .nav-get-started{color:#04140C!important}
+html body .site-header .site-nav .nav-get-started{color:var(--on-accent)!important}
 html body .site-header .mobile-menu,html body .site-header .theme,html body .site-header .lang{color:var(--text-primary)}
 @media(min-width:1001px){html body .site-header .site-nav a:hover,html body .site-header .site-nav a.on{color:#07101F!important}}
 html[data-theme=day] .h3-lede,html[data-theme=day] .h3-facts{color:var(--text-secondary)}
@@ -64,7 +64,7 @@ html[data-theme=day] .hero3 .h3-lede{font-weight:500}
  .h3-facts{margin-top:28px}}
 /* liens, bouton et pilule du menu : couleurs du thème actif, même avant le défilement */
 html[data-theme=night] body .site-header:not(.is-scrolled) .site-nav a:not(.nav-get-started){color:var(--tm-silver)}
-html[data-theme=night] body .site-header:not(.is-scrolled) .site-nav .nav-get-started{background:var(--tm-cyan);color:#04140C!important}
+html[data-theme=night] body .site-header:not(.is-scrolled) .site-nav .nav-get-started{background:var(--accent);color:var(--on-accent)!important}
 html[data-theme=night] body .site-header:not(.is-scrolled) #themeToggle,html[data-theme=night] body .site-header:not(.is-scrolled) #langToggle,html[data-theme=night] body .site-header:not(.is-scrolled) #mobileMenu{color:var(--tm-text);border-color:var(--tm-line-strong)}
 @media(min-width:1001px){
  html body .site-header:not(.is-scrolled) .nav-pill{background:var(--tm-text)}

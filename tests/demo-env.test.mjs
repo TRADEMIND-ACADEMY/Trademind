@@ -1,0 +1,22 @@
+// Mode démo : DAN doit connaître l'environnement (réel / démo) et le client ne doit jamais fusionner démo et réel.
+import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
+import { sanitizeContext, buildSystemPrompt } from "../server/dan.mjs";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let pass = 0, fail = 0; const check = (n, ok) => { ok ? pass++ : fail++; console.log(ok ? "  PASS " : "  FAIL ", n); };
+const app = fs.readFileSync(path.join(root, "products/application/public/index.html"), "utf8");
+const arch = fs.readFileSync(path.join(root, "products/application/public/architecture.js"), "utf8");
+const sync = fs.readFileSync(path.join(root, "products/application/public/tmsync.js"), "utf8");
+console.log("\n[Mode démo : serveur DAN et garde-fous statiques]");
+check("DAN : contexte sans environnement = réel", sanitizeContext({}).environment === "real");
+check("DAN : environment=demo conservé", sanitizeContext({ environment: "demo" }).environment === "demo");
+check("DAN : valeur inconnue ramenée à réel", sanitizeContext({ environment: "admin" }).environment === "real");
+const pDemo = buildSystemPrompt({ lang: "fr", tier: "PRO MAX", context: sanitizeContext({ environment: "demo" }) });
+const pReal = buildSystemPrompt({ lang: "fr", tier: "PRO MAX", context: sanitizeContext({}) });
+check("DAN : le prompt démo annonce des données FICTIVES", /ENVIRONNEMENT : DÉMO/.test(pDemo) && /FICTIVES/.test(pDemo));
+check("DAN : le prompt réel annonce le journal réel", /ENVIRONNEMENT : RÉEL/.test(pReal) && !/FICTIVES/.test(pReal));
+check("Client : DAN reçoit l'environnement", /environment: window\.__tmDemoActive === true \? "demo" : "real"/.test(arch));
+check("Client : la synchro traite le mode démo comme démo", /window\.__tmDemoActive === true\) return true/.test(sync));
+check("Client : la sauvegarde IndexedDB ignore le mode démo", /function mirror\(\)\{if\(window\.__tmDemoActive\)return null/.test(app) && /function hydrate\(\)\{if\(window\.__tmDemoActive\)return Promise\.resolve\(false\)/.test(app));
+check("Client : stockage démo séparé (dtj_demo_trades)", /dtj_demo_trades/.test(app) && /dtj_demo_settings/.test(app));
+check("Client : aucune suppression globale dans le code démo", !/localStorage\.clear\(|sessionStorage\.clear\(|indexedDB\.deleteDatabase/.test(app.slice(app.indexOf("function enterDemoMode"), app.indexOf("function renderAll"))));
+console.log(`\nRÉSULTAT: ${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

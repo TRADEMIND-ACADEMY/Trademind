@@ -14,7 +14,7 @@
     ['Compte', 'Account', ['User Center', 'User Center / TradeMind ID', 'Centre utilisateur / TradeMind ID', 'Account', 'Compte', 'Membership', 'MEMBERSHIP', 'Abonnement', 'ABONNEMENT', 'Settings', 'Réglages']]
   ];
   let lastLabel = null;
-  const build = () => {
+  const build = () => { return false; 
     const menu = d.getElementById('tm-command-menu');
     if (!menu || d.getElementById('tm-rail')) return !!d.getElementById('tm-rail');
     const src = [...menu.querySelectorAll('[data-command-view]')];

@@ -11,7 +11,7 @@
   var lang = function () { var s = state(); var l = (s && s.settings && s.settings.lang) || (navigator.language || "en"); return String(l).slice(0, 2) === "fr" ? "fr" : "en"; };
   var tr = function (fr, en) { return lang() === "fr" ? fr : en; };
   var num = function (v) { return typeof v === "number" && isFinite(v) ? v : undefined; };
-  var isDemo = function () { var s = state(); try { if (sessionStorage.getItem("tm_demo_plan")) return true; } catch (e) {} return !!(s && s.trades && s.trades.some(function (t) { return t && (t.isDemo || window.TMSyncCore.looksDemo(t)); })); };
+  var isDemo = function () { if (window.__tmDemoActive === true) return true; var s = state(); try { if (sessionStorage.getItem("tm_demo_plan")) return true; } catch (e) {} return !!(s && s.trades && s.trades.some(function (t) { return t && (t.isDemo || window.TMSyncCore.looksDemo(t)); })); };
   var accountId = function () { return (window.tmAccount && window.tmAccount.id) || null; };
   var extKey = "tmsync.web.settingsExt";
   var readExt = function () { try { return JSON.parse(localStorage.getItem(extKey) || "{}") || {}; } catch (e) { return {}; } };
@@ -107,11 +107,23 @@
     document.body.appendChild(chip); render(core.getStatus());
   }
 
+  // Session expirée pendant l'usage : prévenir clairement, conserver les données locales (elles seront resynchronisées à la reconnexion), puis revenir à la connexion.
+  var expired = false;
+  function sessionExpired() {
+    if (expired || isDemo()) return; expired = true;
+    try {
+      var b = document.createElement("div"); b.id = "tm-session-expired"; b.setAttribute("role", "alert");
+      b.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:10002;padding:14px 16px;border-radius:12px;background:#14171D;color:#F4F1EA;border:1px solid #B47748;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45);text-align:center";
+      b.textContent = tr("Session expirée. Vos données sont conservées sur cet appareil et seront synchronisées à votre reconnexion. Redirection vers la connexion…", "Session expired. Your data is kept on this device and will sync when you sign in again. Redirecting to sign-in…");
+      document.body.appendChild(b);
+    } catch (e) {}
+    setTimeout(function () { try { location.replace("/login"); } catch (e) {} }, 3500);
+  }
   var muted = false;
   var core = window.TMSyncCore.create({
     api: function (method, path, body, signal, extra) {
       var headers = Object.assign({ "content-type": "application/json" }, extra || {});
-      return fetch(path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), signal: signal, credentials: "same-origin" }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, ok: r.ok, json: j }; }); });
+      return fetch(path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), signal: signal, credentials: "same-origin" }).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { if (r.status === 401 && String(path).indexOf("/api/sync") === 0) sessionExpired(); return { status: r.status, ok: r.ok, json: j }; }); });
     },
     storage: { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, remove: function (k) { try { localStorage.removeItem(k); } catch (e) {} } },
     userId: accountId, isDemo: isDemo,

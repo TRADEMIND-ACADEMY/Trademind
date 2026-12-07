@@ -1,0 +1,105 @@
+# E2E réel (Chromium) : navigation Glass Sidebar — ordinateur (réduite/développée, recherche, rubriques, déconnexion)
+# et mobile (bouton Menu conservé, panneau Glass, fermeture bouton/fond/Échap/retour, accès à toutes les rubriques, pas de chevauchement).
+import sys, uuid
+from playwright.sync_api import sync_playwright
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8810"
+PW = "Tr4de-Mind-Test-2026"; res = []
+def check(n, ok, extra=""): res.append(bool(ok)); print(("  PASS  " if ok else "  FAIL  ") + n + (f"   [{extra}]" if (extra and not ok) else ""))
+def ip(): ip.n += 1; return f"10.7.{ip.n // 250}.{ip.n % 250 + 1}"
+ip.n = 0
+def ctx(b, vp): return b.new_context(viewport=vp, extra_http_headers={"x-forwarded-for": ip()})
+def boot(c):
+    pg = c.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)[:200]))
+    pg.goto(BASE + "/app", wait_until="domcontentloaded"); pg.wait_for_timeout(2000); return pg
+def register(pg):
+    if pg.evaluate("!document.querySelector('[name=firstName]')"): pg.evaluate("document.querySelector('#tm-toggle').click()"); pg.wait_for_timeout(300)
+    pg.fill("[name=firstName]", "Test"); pg.click("#tm-next"); pg.wait_for_timeout(400)
+    pg.fill("#tm-email", f"gl-{uuid.uuid4().hex[:6]}@example.com"); pg.fill("#tm-password", PW); pg.fill("#tm-confirm", PW)
+    pg.click("#tm-next"); pg.wait_for_url("**/app", timeout=10000)
+    for _ in range(60):
+        try:
+            if pg.evaluate("document.documentElement.classList.contains('tm-session-pending')===false && !document.getElementById('tm-auth-backdrop')?.isConnected && typeof ST!=='undefined'"): break
+        except Exception: pass
+        pg.wait_for_timeout(250)
+    pg.wait_for_timeout(3000)
+active = lambda pg: pg.evaluate("document.querySelector('.view.active')?.id")
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    print("\n[Ordinateur 1366x900]")
+    pg = boot(ctx(b, {"width": 1366, "height": 900})); register(pg)
+    info = pg.evaluate("(()=>{const s=document.querySelector('.sidebar');const cs=getComputedStyle(s);return {w:Math.round(s.getBoundingClientRect().width),blur:(cs.backdropFilter||cs.webkitBackdropFilter||'').includes('blur'),labels:getComputedStyle(document.querySelector('.sidebar .navlink span')).display}})()")
+    check("sidebar Glass (flou) affichée, développée avec libellés", info["blur"] and info["w"] > 200 and info["labels"] != "none", str(info))
+    keys = pg.evaluate("[...document.querySelectorAll('.sidebar [data-v],.sidebar [data-gl]')].map(e=>e.dataset.v||('gl:'+e.dataset.gl))")
+    check("aucun doublon de rubrique dans la sidebar", len(keys) == len(set(keys)), str(keys))
+    check("rubriques secondaires présentes : Badges de mérite, DAN AI, Profil, Déconnexion, Premium", all(pg.evaluate(f"!!document.querySelector('.sidebar [data-gl={k}]')") for k in ["merit", "dan", "profile", "logout", "premium"]))
+    pg.click("#sbToggle"); pg.wait_for_timeout(500)
+    col = pg.evaluate("(()=>{const s=document.querySelector('.sidebar');return {w:Math.round(s.getBoundingClientRect().width),lab:getComputedStyle(document.querySelector('.sidebar .navlink span')).display,glab:getComputedStyle(document.querySelector('.sidebar .gl-link span')).display}})()")
+    check("mode réduit : sidebar étroite, icônes seules", col["w"] < 100 and col["lab"] == "none" and col["glab"] == "none", str(col))
+    pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(3500)
+    check("l'état réduit est mémorisé après rechargement", pg.evaluate("document.documentElement.classList.contains('sb-collapsed')"))
+    pg.click("#sbToggle"); pg.wait_for_timeout(500)
+    check("mode développé de nouveau disponible", pg.evaluate("getComputedStyle(document.querySelector('.sidebar .navlink span')).display")!="none")
+    pg.fill("#glQd", "dan"); pg.wait_for_timeout(200)
+    vis = pg.evaluate("[...document.querySelectorAll('.sidebar .navlink')].filter(e=>e.style.display!=='none').map(e=>e.textContent.trim())")
+    check("recherche : 'dan' ne laisse que DAN AI", len(vis) == 1 and "DAN" in vis[0], str(vis))
+    pg.fill("#glQd", "zzzz"); pg.wait_for_timeout(200)
+    check("recherche sans résultat : message affiché", pg.evaluate("!document.getElementById('glNoneD').classList.contains('hidden')"))
+    pg.fill("#glQd", ""); pg.wait_for_timeout(200)
+    check("recherche vidée : toutes les rubriques reviennent", pg.evaluate("[...document.querySelectorAll('.sidebar .navlink')].every(e=>e.style.display!=='none')"))
+    for k, view in [("merit", "view-dashboard"), ("profile", "view-profile")]:
+        pg.click(f".sidebar [data-gl={k}]"); pg.wait_for_timeout(500)
+        check(f"rubrique '{k}' → {view}", active(pg) == view, str(active(pg)))
+    for v, view in [("settings", "view-settings"), ("membership", "view-membership"), ("view-user-center", "view-user-center"), ("evolution", "view-evolution")]:
+        pg.click(f".sidebar [data-v={v}]"); pg.wait_for_timeout(400)
+        check(f"navigation existante conservée : {v} → {view}", active(pg) == view, str(active(pg)))
+    pg.click(".sidebar [data-gl=dan]"); pg.wait_for_timeout(500)
+    check("DAN AI ouvre l'assistant existant (accès verrouillé géré par le plan)", pg.evaluate("document.getElementById('tm-dan-chat')?.classList.contains('open')===true"))
+    pg.evaluate("document.getElementById('tm-dan-chat')?.classList.remove('open')")
+    lab = pg.evaluate("document.querySelector('.sidebar [data-gl=premium]').textContent")
+    pg.click(".sidebar [data-gl=premium]"); pg.wait_for_timeout(700)
+    txt = pg.evaluate("document.getElementById('view-membership').innerText")
+    check("Passer en Premium → vraie page des abonnements, prix existants inchangés ($0 / $2.50 / $5 / $10)", active(pg) == "view-membership" and "Premium" in lab and all(x in txt for x in ["$2.50", "$5", "$10"]), lab + " | " + txt[:120])
+    with pg.expect_response(lambda r: r.url.endswith("/api/auth/logout")) as lo: pg.click(".sidebar [data-gl=logout]")
+    pg.wait_for_url("**/login", timeout=8000)
+    check("Déconnexion : appel serveur réel puis retour à la page de connexion", lo.value.status in (200, 204))
+    check("aucune erreur JavaScript (ordinateur)", not pg.errs, str(pg.errs))
+
+    print("\n[Mobile 390x780]")
+    pm = boot(ctx(b, {"width": 390, "height": 780})); register(pm)
+    pm.evaluate("document.querySelector('#tm-consent button')?.click()")
+    check("barre du bas : 5 boutons dont Menu conservé", pm.evaluate("document.querySelectorAll('#orbitalDock button').length===5 && !!document.getElementById('mobileMenuBtn') && getComputedStyle(document.getElementById('orbitalDock')).display!=='none'"))
+    def is_open(): return pm.evaluate("document.getElementById('tm-mobile-drawer').classList.contains('open')")
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(500)
+    check("le bouton Menu ouvre le panneau Glass", is_open() and pm.evaluate("(getComputedStyle(document.querySelector('.gl-sheet')).backdropFilter||'').includes('blur')"))
+    g = pm.evaluate("(()=>{const s=document.querySelector('.gl-sheet').getBoundingClientRect(),d=document.getElementById('orbitalDock').getBoundingClientRect();const f=document.getElementById('tm-dan-fab');return {top:s.top,bottom:s.bottom,left:s.left,right:s.right,dock:d.top,vw:innerWidth,fab:f?getComputedStyle(f).opacity:'0',hs:document.documentElement.scrollWidth>innerWidth}})()")
+    check("panneau dans l'écran, au-dessus de la barre du bas, sans débordement horizontal", g["top"] >= 0 and g["bottom"] <= g["dock"] and g["left"] >= 0 and g["right"] <= g["vw"] and not g["hs"], str(g))
+    check("le bouton DAN AI flottant est masqué pendant l'ouverture (aucun chevauchement)", g["fab"] == "0", str(g))
+    keys = pm.evaluate("[...document.querySelectorAll('#tm-mobile-drawer [data-gl]')].map(e=>e.dataset.gl)")
+    need = ["evolution", "merit", "dan", "membership", "settings", "id", "profile", "premium", "theme", "lang", "logout"]
+    check("toutes les rubriques sont présentes, sans doublon", all(k in keys for k in need) and len(keys) == len(set(keys)), str(keys))
+    ok_reach = pm.evaluate("""(()=>{const sc=document.getElementById('glScroll');const bad=[];document.querySelectorAll('#glScroll [data-gl]').forEach(e=>{e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),c=sc.getBoundingClientRect();if(r.top<c.top-1||r.bottom>c.bottom+1)bad.push(e.dataset.gl)});return bad})()""")
+    check("chaque rubrique défilante est atteignable (zone de défilement)", not ok_reach, str(ok_reach))
+    pm.fill("#glQ", "sett"); pm.wait_for_timeout(200)
+    vis = pm.evaluate("[...document.querySelectorAll('#glScroll .gl-item')].filter(e=>e.style.display!=='none').map(e=>e.dataset.gl)")
+    check("recherche mobile : 'sett' → Réglages seulement", vis == ["settings"], str(vis))
+    pm.fill("#glQ", ""); pm.wait_for_timeout(100)
+    pm.click(".gl-x"); pm.wait_for_timeout(350); check("fermeture par le bouton ✕", not is_open())
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.mouse.click(195, 25); pm.wait_for_timeout(350); check("fermeture par clic extérieur", not is_open())
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.keyboard.press("Escape"); pm.wait_for_timeout(350); check("fermeture par Échap", not is_open())
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.go_back(); pm.wait_for_timeout(500)
+    check("fermeture par le bouton retour, sans quitter l'application", (not is_open()) and "/app" in pm.url, pm.url)
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); check("le bouton Menu referme aussi le panneau", not is_open())
+    for k, view in [("evolution", "view-evolution"), ("settings", "view-settings"), ("membership", "view-membership"), ("id", "view-user-center"), ("profile", "view-profile"), ("premium", "view-membership")]:
+        pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.click(f"#tm-mobile-drawer [data-gl={k}]"); pm.wait_for_timeout(600)
+        check(f"mobile : '{k}' ouvre {view} et referme le panneau", active(pm) == view and not is_open(), f"{active(pm)} open={is_open()}")
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(350); pm.click("#tm-mobile-drawer [data-gl=dan]"); pm.wait_for_timeout(700)
+    check("mobile : DAN AI ouvre l'assistant existant, panneau fermé", (not is_open()) and pm.evaluate("document.getElementById('tm-dan-chat')?.classList.contains('open')===true"))
+    pm.evaluate("document.getElementById('tm-dan-chat')?.classList.remove('open')")
+    pm.evaluate("setLang('fr')"); pm.wait_for_timeout(800)
+    pm.click("#mobileMenuBtn"); pm.wait_for_timeout(400)
+    t = pm.evaluate("document.querySelector('.gl-sheet').innerText")
+    check("français : libellés traduits (Revues et analyses, Badges de mérite, Déconnexion, Passer en Premium)", all(x in t for x in ["Revues et analyses", "Badges de mérite", "Déconnexion", "Passer en Premium"]), t[:200])
+    pm.click(".gl-x"); pm.wait_for_timeout(300)
+    check("aucune erreur JavaScript (mobile)", not pm.errs, str(pm.errs))
+    b.close()
+ok = sum(res); print(f"\nRÉSULTAT: {ok} réussis, {len(res)-ok} échoués"); sys.exit(0 if ok == len(res) else 1)

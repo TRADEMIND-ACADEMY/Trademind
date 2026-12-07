@@ -9,13 +9,13 @@ const ORDER_TTL_MS = 24 * 3600 * 1000;
 const SUBSCRIPTION_MS = 30 * 86400 * 1000;
 const PAID = new Set(["PRO", "PRO MAX", "ELITE"]);
 const IDENTITY_TO_CODE = { ASCEND: "PRO", APEX: "PRO MAX", SOVEREIGN: "ELITE" };
-const PENDING_SET = new Set(["CREATED", "PENDING", "PAYMENT_DETECTED"]);
+const PENDING_SET = new Set(["CREATED", "PENDING", "PAYMENT_DETECTED", "PAYMENT_RECEIVED"]);
 const CONFIRMED_SET = new Set(["CONFIRMED", "ACTIVATED"]);
 const FAILED_SET = new Set(["FAILED", "EXPIRED", "CANCELLED"]);
 const TX_RE = /^[A-Za-z0-9:_\-.]{6,128}$/;
 const OWNER_PASSWORD_MIN = 12;
 
-const ownerEmail = () => process.env.OWNER_NOTIFY_EMAIL || "mushagalusadan@gmail.com";
+const ownerEmail = () => process.env.OWNER_NOTIFY_EMAIL || process.env.OWNER_EMAIL || "";
 const emailConfigured = () => Boolean(process.env.EMAIL_PROVIDER_KEY && process.env.EMAIL_FROM);
 const webhookConfigured = () => Boolean(process.env.PAYMENT_WEBHOOK_SECRET);
 const money = value => Number(value).toFixed(2);
@@ -50,7 +50,7 @@ export function createBilling(h) {
     } catch (error) { return { status: "FAILED", detail: error?.name || "error" }; }
     finally { clearTimeout(timer); }
   }
-  const sendOwnerEmail = (subject, text) => sendMail({ to: ownerEmail(), subject, text });
+  const sendOwnerEmail = (subject, text) => ownerEmail() ? sendMail({ to: ownerEmail(), subject, text }) : Promise.resolve({ status: "NOT_CONFIGURED", detail: "OWNER_NOTIFY_EMAIL is not set; in-app notifications still work." });
 
   function notify(type, title, detail, extra = {}) {
     const notes = readNotes();
@@ -72,7 +72,7 @@ export function createBilling(h) {
 
   // ---------- Commandes ----------
   const event = (order, status, by, note = "") => { order.status = status; order.updatedAt = new Date().toISOString(); (order.events ||= []).push({ ts: order.updatedAt, status, by, note: String(note).slice(0, 160) }); };
-  function expireIfNeeded(order) { if (PENDING_SET.has(order.status) && Date.parse(order.expiresAt) <= Date.now()) { event(order, "EXPIRED", "system", "order window elapsed"); return true; } return false; }
+  function expireIfNeeded(order) { if (order.status !== "PAYMENT_RECEIVED" && PENDING_SET.has(order.status) && Date.parse(order.expiresAt) <= Date.now()) { event(order, "EXPIRED", "system", "order window elapsed"); return true; } return false; }
   const allMethods = () => [...PAYMENT_METHODS, NOWPAYMENTS_METHOD];
   const publicOrder = order => { const method = allMethods().find(item => item.id === order.methodId); return { id: order.id, plan: order.plan, identity: PLANS[order.plan]?.identity, tradeLimit: PLANS[order.plan]?.tradeLimit ?? null, amount: order.amount, amountText: money(order.amount), currency: order.currency, durationDays: 30, method: { id: order.methodId, name: order.methodName, kind: method?.kind, network: order.network, asset: order.asset, address: order.address || null, receiver: order.receiver || null, mode: method?.mode || "MANUAL" }, invoiceUrl: order.invoiceUrl || null, qrPayload: order.qrPayload || null, status: order.status, reported: Boolean(order.reported), userTxRef: order.userTxRef || null, createdAt: order.createdAt, expiresAt: order.expiresAt, confirmedAt: order.confirmedAt || null, activatedAt: order.activatedAt || null, events: (order.events || []).map(({ ts, status }) => ({ ts, status })) }; };
 
@@ -105,7 +105,7 @@ export function createBilling(h) {
     if (CONFIRMED_SET.has(order.status)) return { ok: true, duplicate: true };
     // L'objet « order » peut dater d'avant un await (revérification fournisseur) : on relit l'état le plus récent avant d'agir.
     { const latest = readOrders()[order.id]; if (latest && CONFIRMED_SET.has(latest.status)) return { ok: true, duplicate: true }; if (latest) order = latest; }
-    if (!["CREATED", "PENDING", "PAYMENT_DETECTED", "EXPIRED"].includes(order.status)) return { ok: false, status: 409, error: `Order is ${order.status}.`, code: "ORDER_NOT_CONFIRMABLE" };
+    if (!["CREATED", "PENDING", "PAYMENT_DETECTED", "PAYMENT_RECEIVED", "EXPIRED"].includes(order.status)) return { ok: false, status: 409, error: `Order is ${order.status}.`, code: "ORDER_NOT_CONFIRMABLE" };
     const cfg = readConfig();
     const claim = claimTx(cfg, transactionId, order.id);
     if (claim.conflict) { notify("payment_anomaly", "PAYMENT ANOMALY", `Transaction already used by ${claim.orderId}; attempted on ${order.id}`, { orderId: order.id, userId: order.userId }); recordAudit({ req, user, event: "payment_duplicate_transaction", result: "DENIED", context: order.id }); return { ok: false, status: 409, error: "Transaction ID already used by another order.", code: "TRANSACTION_ALREADY_USED" }; }
@@ -121,6 +121,24 @@ export function createBilling(h) {
     return { ok: true, duplicate: false };
   }
 
+  // Règle de livraison : un paiement signalé par le fournisseur (notification signée + revérification) n'active JAMAIS le plan.
+  // La commande passe en PAYMENT_RECEIVED, le propriétaire est averti et doit valider le montant (route Owner « confirm »).
+  async function receivePayment(req, order, user, transactionId, source, amountUsd) {
+    { const latest = readOrders()[order.id]; if (latest) order = latest; }
+    if (CONFIRMED_SET.has(order.status) || order.status === "PAYMENT_RECEIVED") return { ok: true, duplicate: true };
+    if (!["CREATED", "PENDING", "PAYMENT_DETECTED", "EXPIRED"].includes(order.status)) return { ok: false, status: 409, error: `Order is ${order.status}.`, code: "ORDER_NOT_CONFIRMABLE" };
+    const cfg = readConfig(); const claim = claimTx(cfg, transactionId, order.id);
+    if (claim.conflict) { notify("payment_anomaly", "PAYMENT ANOMALY", `Transaction already used by ${claim.orderId}; attempted on ${order.id}`, { orderId: order.id, userId: order.userId }); recordAudit({ req, user, event: "payment_duplicate_transaction", result: "DENIED", context: order.id }); return { ok: false, status: 409, error: "Transaction ID already used by another order.", code: "TRANSACTION_ALREADY_USED" }; }
+    writeConfig(cfg);
+    order.receivedTx = transactionId; order.receivedAmount = money(amountUsd ?? order.amount); order.receivedAt = new Date().toISOString();
+    event(order, "PAYMENT_RECEIVED", source, `awaiting owner validation, ref=${String(transactionId).slice(0, 40)}`);
+    const orders = readOrders(); orders[order.id] = order; writeOrders(orders);
+    recordAudit({ req, user, event: "payment_received_awaiting_owner", result: "REVIEW", context: `${order.id} ${source}` });
+    const note = notify("payment_received", "PAYMENT RECEIVED: OWNER VALIDATION REQUIRED", `${order.id} · ${userLabel(user)} · ${PLANS[order.plan]?.identity || order.plan} · $${money(order.receivedAmount)} ${order.currency}. Plan NOT activated until you validate the amount.`, { orderId: order.id, userId: order.userId, email: "PENDING" });
+    try { const r = await sendOwnerEmail(`TRADEMIND ACADEMY: PAYMENT RECEIVED, VALIDATION REQUIRED ${order.id}`, ["TRADEMIND ACADEMY", "PAYMENT RECEIVED: VALIDATE THE AMOUNT", "", `User: ${userLabel(user)}`, `Plan: ${PLANS[order.plan]?.identity || order.plan}`, `Amount expected: $${money(order.amount)} ${order.currency}`, `Amount reported: $${money(order.receivedAmount)}`, `Order: ${order.id}`, "", "The plan is NOT active yet. Open the Owner space > Payments and validate the amount."].join("\n")); setNoteEmail(note.id, r.status, r.detail); } catch { /* e-mail facultatif */ }
+    return { ok: true, duplicate: false };
+  }
+
   const verifySignature = (header, raw) => {
     const secret = process.env.PAYMENT_WEBHOOK_SECRET; if (!secret || typeof header !== "string") return false;
     const parts = Object.fromEntries(header.split(",").map(piece => piece.trim().split("=")).filter(pair => pair.length === 2));
@@ -129,7 +147,7 @@ export function createBilling(h) {
     return typeof parts.v1 === "string" && parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));
   };
 
-  const ownerRow = (order, users) => { const user = users[order.userId]; return { ...publicOrder(order), user: userLabel(user), userId: order.userId, tradeMindId: user?.tradeMindId || null, email: user?.email || null, transactionId: order.transactionId || null, userTxRef: order.userTxRef || null }; };
+  const ownerRow = (order, users) => { const user = users[order.userId]; return { ...publicOrder(order), user: userLabel(user), userId: order.userId, tradeMindId: user?.tradeMindId || null, email: user?.email || null, transactionId: order.transactionId || null, userTxRef: order.userTxRef || null, receivedAmount: order.receivedAmount ?? null, awaitingOwner: order.status === "PAYMENT_RECEIVED" }; };
   const bucket = status => PENDING_SET.has(status) ? "pending" : CONFIRMED_SET.has(status) ? "confirmed" : FAILED_SET.has(status) ? "failed" : status === "REFUNDED" ? "refunded" : "other";
   const revenue = orders => { const confirmed = Object.values(orders).filter(order => CONFIRMED_SET.has(order.status)); return { confirmedUsd: Number(confirmed.reduce((sum, order) => sum + Number(order.amount), 0).toFixed(2)), confirmedCount: confirmed.length, pendingCount: Object.values(orders).filter(order => PENDING_SET.has(order.status)).length }; };
 
@@ -250,9 +268,9 @@ export function createBilling(h) {
         if (!check.ok) return send(res, 502, { error: "Could not verify the payment with the provider; retry later.", code: "PAYMENT_PROVIDER_ERROR" }), true;
         const p = check.payment || {};
         if (String(p.payment_status || "").toLowerCase() !== "finished" || String(p.order_id || "") !== order.id || money(p.price_amount) !== money(order.amount) || String(p.price_currency || "").toLowerCase() !== "usd") return reject("PROVIDER_MISMATCH", "Provider check does not match the order.");
-        const result = await confirmOrder(req, order, user, `nowpayments:${paymentId}`, "nowpayments", "nowpayments");
-        if (!result.ok) { notify("payment_anomaly", "PAID BUT NOT ACTIVATED", `${order.id} is ${order.status} but NOWPayments reports payment ${paymentId} finished. Review manually.`, { orderId: order.id, userId: order.userId }); recordAudit({ req, user, event: "payment_paid_not_activated", result: "REVIEW", context: order.id }); return send(res, 200, { ok: true, activated: false, code: result.code }), true; }
-        return send(res, 200, { ok: true, duplicate: result.duplicate }), true;
+        const result = await receivePayment(req, order, user, `nowpayments:${paymentId}`, "nowpayments", p.price_amount);
+        if (!result.ok) { notify("payment_anomaly", "PAID BUT NOT RECORDED", `${order.id} is ${order.status} but NOWPayments reports payment ${paymentId} finished. Review manually.`, { orderId: order.id, userId: order.userId }); recordAudit({ req, user, event: "payment_paid_not_activated", result: "REVIEW", context: order.id }); return send(res, 200, { ok: true, activated: false, code: result.code }), true; }
+        return send(res, 200, { ok: true, activated: false, awaitingOwner: true, duplicate: result.duplicate }), true;
       }
       if (status === "partially_paid") { notify("payment_anomaly", "PARTIAL PAYMENT", `${order.id}: paid ${String(payload.actually_paid ?? "?").slice(0, 20)} of ${String(payload.pay_amount ?? "?").slice(0, 20)} ${String(payload.pay_currency || "").slice(0, 10)}. Plan NOT activated.`, { orderId: order.id, userId: order.userId }); recordAudit({ req, user, event: "payment_partial", result: "REVIEW", context: order.id }); return send(res, 200, { ok: true, activated: false }), true; }
       if (["confirming", "confirmed", "sending"].includes(status)) { if (["CREATED", "PENDING"].includes(order.status)) { event(order, "PAYMENT_DETECTED", "nowpayments", status); orders[order.id] = order; writeOrders(orders); } return send(res, 200, { ok: true }), true; }
@@ -276,9 +294,9 @@ export function createBilling(h) {
       if (payload.type !== "payment.succeeded") return reject("UNSUPPORTED_EVENT", "Unsupported event type.");
       if (String(payload.currency || "").toUpperCase() !== order.currency) return reject("CURRENCY_MISMATCH", "Currency does not match the order.");
       if (money(payload.amount) !== money(order.amount)) return reject("AMOUNT_MISMATCH", "Amount does not match the order.");
-      const result = await confirmOrder(req, order, user, transactionId, "webhook", "webhook");
+      const result = await receivePayment(req, order, user, transactionId, "webhook", payload.amount);
       if (!result.ok) return send(res, result.status, { error: result.error, code: result.code }), true;
-      return send(res, 200, { ok: true, duplicate: result.duplicate }), true;
+      return send(res, 200, { ok: true, activated: false, awaitingOwner: true, duplicate: result.duplicate }), true;
     }
 
     // ----- Owner : paiements, notifications
@@ -297,7 +315,13 @@ export function createBilling(h) {
       const user = readUsers()[order.userId]; if (!user) return send(res, 404, { error: "Order user missing." }), true;
       const input = await body(req);
       if (action === "confirm") {
-        const transactionId = typeof input.transactionId === "string" ? input.transactionId.trim() : "";
+        if (CONFIRMED_SET.has(order.status)) return send(res, 200, { ok: true, duplicate: true, order: ownerRow(order, readUsers()) }), true; // double clic / rejeu : aucun nouveau traitement
+        let transactionId = typeof input.transactionId === "string" ? input.transactionId.trim() : "";
+        if (order.status === "PAYMENT_RECEIVED") {
+          if (money(input.confirmAmount) !== money(order.receivedAmount)) return send(res, 400, { error: `Validate the received amount ($${money(order.receivedAmount)}) to confirm.`, code: "AMOUNT_VALIDATION_REQUIRED" }), true;
+          if (money(order.receivedAmount) !== money(order.amount)) return send(res, 409, { error: "Received amount differs from the order amount. Reject or refund instead.", code: "AMOUNT_MISMATCH" }), true;
+          if (!transactionId) transactionId = order.receivedTx || "";
+        }
         if (!TX_RE.test(transactionId)) return send(res, 400, { error: "A real transaction ID/hash is required (6–128 characters).", code: "INVALID_TX_REF" }), true;
         const result = await confirmOrder(req, order, user, transactionId, `owner:${owner.tradeMindId}`, "owner");
         if (!result.ok) return send(res, result.status, { error: result.error, code: result.code }), true;

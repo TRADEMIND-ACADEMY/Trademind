@@ -1,0 +1,60 @@
+// Calculs financiers du journal (runAnalytics de l'application) comparés à des valeurs calculées À LA MAIN.
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const html = fs.readFileSync(path.join(root, "products/application/public/index.html"), "utf8");
+const i = html.indexOf("function runAnalytics("); const j = html.indexOf("\n}\n", i) + 3;
+const ctx = vm.createContext({}); vm.runInContext(html.slice(i, j) + "\nthis.runAnalytics = runAnalytics;", ctx);
+const run = ctx.runAnalytics;
+let pass = 0, fail = 0;
+const check = (n, ok, d = "") => { ok ? pass++ : fail++; console.log(ok ? "  PASS " : "  FAIL ", n, ok ? "" : d); };
+const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
+const T = (date, risk, entry, sl, tp, pnl, result) => ({ date, symbol: "EURUSD", direction: "buy", risk, entry, sl, tp, pnl, result });
+
+console.log("\n[Jeu de référence : 5 trades, capital 10 000]");
+// Calcul manuel : +200 → 10200 ; -100 → 10100 ; +150 → 10250 ; 0 → 10250 ; -300 → 9950
+const set = [T("2026-01-01", 1, 1.1, 1.095, 1.11, 200, "win"), T("2026-01-02", 1, 1.2, 1.19, 1.22, -100, "loss"), T("2026-01-03", 2, 1.3, 1.29, 1.32, 150, "win"), T("2026-01-04", 1, 1.4, 1.39, 1.41, 0, "be"), T("2026-01-05", 1, 1.5, 1.49, 1.52, -300, "loss")];
+const c = run(set, 10000);
+check("Nombre de trades = 5", c.total === 5);
+check("Gagnants 2, perdants 2, break-even 1", c.wins === 2 && c.losses === 2 && c.be === 1);
+check("Taux de réussite = 40,0 %", c.winRate === 40, String(c.winRate));
+check("P&L net = -50", near(c.netPnl, -50), String(c.netPnl));
+check("Capital final = 9 950", near(c.bal, 9950));
+check("Rendement = -0,5 %", near(c.ret, -0.5), String(c.ret));
+check("Profit factor = 350 / 400 = 0,875", near(c.profitFactor, 0.875), String(c.profitFactor));
+check("Gain moyen = 175 et perte moyenne = -200", near(c.avgWin, 175) && near(c.avgLoss, -200));
+check("Espérance par trade = -10", near(c.expectancy, -10), String(c.expectancy));
+check("Drawdown maximal = 300 (de 10 250 à 9 950)", near(c.maxDD, 300), String(c.maxDD));
+check("Plus haut de capital = 10 250", near(c.high, 10250));
+check("Ratio R du trade 1 = +2 (risque 1 % de 10 000 = 100)", near(set[0]._r, 2), String(set[0]._r));
+check("Ratio R du trade 2 = -100 / 102 (risque 1 % du capital courant 10 200)", near(set[1]._r, -100 / 102, 1e-9), String(set[1]._r));
+check("Ratio risque/rendement planifié du trade 1 = 2 (100 pips de gain pour 50 de risque)", near(set[0]._rr, 2, 1e-6), String(set[0]._rr));
+check("Courbe de capital : départ + 5 points, dernier = 9 950", c.curve.length === 6 && near(c.curve.at(-1).bal, 9950));
+check("Le capital après chaque trade est cohérent (somme cumulée)", [10200, 10100, 10250, 10250, 9950].every((v, k) => near(set[k]._balAfter, v)));
+
+console.log("\n[Cas limites]");
+const e = run([], 10000);
+check("Aucun trade : zéros partout, pas de NaN", e.total === 0 && e.winRate === 0 && e.profitFactor === 0 && e.netPnl === 0 && e.maxDD === 0 && !Number.isNaN(e.expectancy), JSON.stringify({ wr: e.winRate, pf: e.profitFactor, ex: e.expectancy }));
+const w = run([T("2026-01-01", 1, 1, 0.9, 1.2, 100, "win"), T("2026-01-02", 1, 1, 0.9, 1.2, 50, "win")], 1000);
+check("Que des gains : profit factor infini (affiché ∞), drawdown nul", w.profitFactor === Infinity && w.maxDD === 0 && w.winRate === 100);
+const l = run([T("2026-01-01", 1, 1, 0.9, 1.2, -100, "loss")], 1000);
+check("Que des pertes : profit factor 0, drawdown 100", l.profitFactor === 0 && near(l.maxDD, 100) && l.winRate === 0);
+const nr = run([T("2026-01-01", 0, 1, 0.9, 1.2, 100, "win")], 1000);
+check("Risque non renseigné (0 %) : R = 0 et pas de division par zéro", nr.trades[0]._r === 0 && nr.avgR === 0 && Number.isFinite(nr.totalR));
+const nt = run([T("2026-01-01", 1, 1, 0.9, null, 10, "win")], 1000);
+check("Sans Take Profit : ratio planifié 0, pas de NaN", nt.trades[0]._rr === 0);
+const be = run([T("2026-01-01", 1, 1, 0.9, 1.2, 0, "be")], 1000);
+check("Break-even seul : ni gain ni perte, taux de réussite 0 %", be.be === 1 && be.wins === 0 && be.netPnl === 0);
+const big = run(Array.from({ length: 5000 }, (_, k) => T("2026-01-01", 1, 1, 0.9, 1.2, k % 2 ? 10 : -10, k % 2 ? "win" : "loss")), 100000);
+check("5 000 trades : calcul instantané et total exact", big.total === 5000 && near(big.netPnl, 0), String(big.netPnl));
+const t0 = Date.now(); run(Array.from({ length: 20000 }, (_, k) => T("2026-01-01", 1, 1, 0.9, 1.2, (k % 7) - 3, "win")), 100000); check("20 000 trades en moins de 500 ms", Date.now() - t0 < 500, `${Date.now() - t0} ms`);
+
+console.log("\n[Validations du formulaire présentes dans le code]");
+const sub = html.slice(html.indexOf("function submitTrade("), html.indexOf("function renderAnalytics"));
+check("Refus des nombres invalides", /isFinite\(eN\)/.test(sub));
+check("Refus d'un Stop Loss égal à l'entrée", /eN===sN/.test(sub));
+check("Refus d'un résultat contraire au P&L (gagnant avec P&L négatif)", /rs==='win'&&pN<0/.test(sub));
+check("Refus d'un risque hors de 0–100 %", /rk>100/.test(sub));
+console.log(`RÉSULTAT: ${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
