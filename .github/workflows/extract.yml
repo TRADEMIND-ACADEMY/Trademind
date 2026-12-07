@@ -1,13 +1,8 @@
-
-name: Extraire un ZIP du dépôt
+name: Extract TradeMind ZIP
 
 on:
+  push:
   workflow_dispatch:
-    inputs:
-      zip_name:
-        description: "Nom exact du ZIP à la racine du dépôt"
-        required: true
-        default: "TRADEMIND-ACADEMY-WEB-UNIFIED.zip"
 
 permissions:
   contents: write
@@ -15,94 +10,71 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Récupérer le dépôt
+      - name: Checkout current branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
-      - name: Vérifier et extraire le ZIP
-        env:
-          ZIP_NAME: ${{ inputs.zip_name }}
+      - name: Extract the uploaded TradeMind archive
+        shell: bash
         run: |
-          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
 
-          # Vérifier le nom
-          case "$ZIP_NAME" in
-            */*|*..*|"")
-              echo "::error::Nom de fichier invalide"
-              exit 1
-              ;;
-          esac
+          candidates = sorted(Path(".").glob("TRADEMIND-ACADEMY-WEB-V1.2-FINAL*.zip"))
+          if not candidates:
+              print("No TradeMind V1.2 ZIP found; nothing to extract.")
+              raise SystemExit(0)
+          if len(candidates) != 1:
+              raise SystemExit(
+                  f"Expected exactly one TradeMind V1.2 ZIP at repository root; found: "
+                  f"{[p.name for p in candidates]}"
+              )
 
-          # Vérifier l'existence
-          if [ ! -f "$ZIP_NAME" ]; then
-            echo "::error::ZIP introuvable à la racine"
-            ls -lah
-            exit 1
-          fi
+          archive = candidates[0]
+          root = Path(".").resolve()
 
-          # Informations du fichier
-          echo "=== Fichier sélectionné ==="
-          ls -lh "$ZIP_NAME"
-          file "$ZIP_NAME"
+          with ZipFile(archive) as zf:
+              for item in zf.infolist():
+                  name = item.filename
+                  rel = PurePosixPath(name)
 
-          # Vérifier l'intégrité
-          echo "=== Test de l'archive ==="
-          if ! unzip -tq "$ZIP_NAME"; then
-            echo "::error::ZIP invalide ou endommagé. Aucun fichier ne sera extrait."
-            exit 1
-          fi
+                  if rel.is_absolute() or ".." in rel.parts:
+                      raise SystemExit(f"Unsafe path in ZIP: {name}")
 
-          # Préparer extraction
-          rm -rf /tmp/unz
-          mkdir -p /tmp/unz
+                  # Keep the workflow that performs this extraction.
+                  if rel.parts[:2] == (".github", "workflows") and rel.name == "extract.yml":
+                      continue
 
-          unzip -q "$ZIP_NAME" \
-            -x ".git/*" "node_modules/*" \
-            -d /tmp/unz
+                  target = (root / Path(*rel.parts)).resolve()
+                  if root not in target.parents and target != root:
+                      raise SystemExit(f"Unsafe destination in ZIP: {name}")
 
-          # Protéger les dossiers Git et dépendances
-          find /tmp/unz -type d \( -name ".git" -o -name "node_modules" \) -prune -exec rm -rf {} +
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                      continue
 
-          # Détecter un dossier racine unique
-          n=$(find /tmp/unz -mindepth 1 -maxdepth 1 | wc -l)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(item) as src, target.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
 
-          if [ "$n" -eq 1 ] && [ -d "$(find /tmp/unz -mindepth 1 -maxdepth 1)" ]; then
-            src="$(find /tmp/unz -mindepth 1 -maxdepth 1)"
-          else
-            src=/tmp/unz
-          fi
+          archive.unlink()
+          print(f"Extracted {archive.name} and removed the uploaded ZIP.")
+          PY
 
-          # Préserver les configurations GitHub existantes
-          if [ -d "$src/.github" ]; then
-            echo "::warning::Le dossier .github du ZIP est ignoré."
-            rm -rf "$src/.github"
-          fi
-
-          # Copier les fichiers
-          cp -a "$src"/. .
-
-          # Supprimer le ZIP après extraction réussie
-          rm -f "$ZIP_NAME"
-
-          echo "=== Extraction terminée ==="
-          ls -lah
-
-      - name: Enregistrer les modifications
+      - name: Commit extracted files
+        shell: bash
         run: |
-          set -e
-
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-
           if git diff --cached --quiet; then
-            echo "Aucune modification à enregistrer."
-            exit 0
+            echo "No extracted changes to commit."
+          else
+            git commit -m "Extract TradeMind Academy V1.2 archive"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-
-          git commit -m "Extraction du ZIP ${{ inputs.zip_name }}"
-
-          git push
           
